@@ -29,7 +29,7 @@ Elara runs on Java 17 or later with JUnit 6. Add it as a test dependency from [M
     <dependency>
         <groupId>org.atp-fivt</groupId>
         <artifactId>elara</artifactId>
-        <version>1.3.0</version>
+        <version>1.2.0</version>
         <scope>test</scope>
     </dependency>
 </dependencies>

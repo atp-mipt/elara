@@ -33,7 +33,7 @@ import org.junit.jupiter.api.extension.ExtensionContext;
  * @param resolver the function invoked by Jupiter with the context and the current variant
  * @see ComparisonSource#parameterBindings()
  */
-@API(status = EXPERIMENTAL, since = "1.3.0")
+@API(status = EXPERIMENTAL, since = "1.2.0")
 public record ParameterBinding<V extends Enum<V> & Variant, T>(
         Class<T> type, BiFunction<ExtensionContext, V, @Nullable T> resolver) {
 
