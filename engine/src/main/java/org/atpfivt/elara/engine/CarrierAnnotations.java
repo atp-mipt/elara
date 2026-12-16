@@ -152,7 +152,8 @@ final class CarrierAnnotations {
         for (Annotation annotation : userClass.getDeclaredAnnotations()) {
             Class<? extends Annotation> type = annotation.annotationType();
             if (!type.isAnnotationPresent(Inherited.class) && canAnnotateClass(type)
-                    && !isLanguageAnnotation(type) && type != ComparisonTest.class && type != DisplayName.class) {
+                    && !isLanguageAnnotation(type) && !SkipAnnotations.isSkipOrContainer(type)
+                    && type != ComparisonTest.class && type != DisplayName.class) {
                 annotations.add(AnnotationDescription.ForLoadedAnnotation.of(annotation));
             }
         }

@@ -27,9 +27,9 @@ import java.lang.annotation.Target;
 import org.apiguardian.api.API;
 
 /**
- * The generic skip annotation: skips a comparison test method for the named variant on every argument set.
- * It names the enum constant as a string, so it works with any variant enum; a project wanting compile-time
- * checking declares its own annotation with {@link SkipMarker} instead.
+ * Skips the named variant for one comparison test method or every test in a comparison class.
+ * The skip applies to every argument set and repetition. If both the class and method skip the same variant,
+ * the method supplies the reason. Use {@link SkipMarker} to declare a type-safe annotation for a variant enum.
  *
  * <pre>{@code
  * @Skip("ORACLE")
@@ -38,14 +38,14 @@ import org.apiguardian.api.API;
  */
 @API(status = EXPERIMENTAL, since = "0.1")
 @SkipMarker
-@Target(ElementType.METHOD)
+@Target({ElementType.TYPE, ElementType.METHOD})
 @Retention(RetentionPolicy.RUNTIME)
 @Documented
 @Repeatable(Skip.List.class)
 public @interface Skip {
 
     /**
-     * Name of the variant enum constant to skip; a name the enum lacks invalidates the method.
+     * Name of the variant enum constant to skip. An unknown name invalidates the annotated class or method.
      *
      * @return the constant name
      */
@@ -59,7 +59,7 @@ public @interface Skip {
     String description() default "";
 
     /** Holds repeated {@code @Skip} annotations; the compiler writes it, not the test author. */
-    @Target(ElementType.METHOD)
+    @Target({ElementType.TYPE, ElementType.METHOD})
     @Retention(RetentionPolicy.RUNTIME)
     @Documented
     @interface List {

@@ -31,31 +31,32 @@ import org.apiguardian.api.API;
  *
  * <pre>{@code
  * @SkipMarker
- * @Target(ElementType.METHOD)
+ * @Target({ElementType.TYPE, ElementType.METHOD})
  * @Retention(RetentionPolicy.RUNTIME)
  * @Repeatable(Skip.List.class)
  * public @interface Skip {
  *     Database[] value();
  *     String description() default "";
  *
- *     @Target(ElementType.METHOD)
+ *     @Target({ElementType.TYPE, ElementType.METHOD})
  *     @Retention(RetentionPolicy.RUNTIME)
  *     @interface List { Skip[] value(); }
  * }
  * }</pre>
  *
- * <p>Placed on a comparison test method, the annotation skips the method for the listed variants on every argument
- * set. The contract, read reflectively:
+ * <p>On a comparison class the annotation skips the listed variants for every test method, argument set and
+ * repetition. A method may skip additional variants or supply its own reason for a variant skipped by the class.
+ * Each variant may appear only once per class and once per method.
  * <ul>
  * <li>{@code value()} returns one constant or an array of constants of the enum supplied by the class's
  * {@link ComparisonSource}, or constant names as a {@code String} or {@code String[]}. Any other type, another
- * enum, or an unknown name invalidates the method with a reported reason.</li>
+ * enum, or an unknown name invalidates the annotated class or method with a reported reason.</li>
  * <li>{@code description()}, optional, is a {@code String} reported as the skip reason. Without one, or when it is
  * blank, the reason names the annotation.</li>
  * <li>The annotation needs runtime retention. Repeating it requires a {@code @Repeatable} container: Elara reads
  * any container whose {@code value()} holds marked annotations, so nothing is registered. A repeatable annotation
- * and its enum must be public, because the JDK creates the container's proxy outside their package. A method that
- * is itself {@code @Disabled} ignores its skips.</li>
+ * and its enum must be public, because the JDK creates the container's proxy outside their package. A class or
+ * method that is itself {@code @Disabled} ignores its skips.</li>
  * </ul>
  *
  * <p>The library's own {@link Skip} is such an annotation with string names, for projects that do not declare one.

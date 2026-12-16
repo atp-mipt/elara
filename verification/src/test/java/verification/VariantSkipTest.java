@@ -95,6 +95,17 @@ class VariantSkipTest {
     }
 
     @Test
+    void combinesRepeatedClassSkipsWithMethodSkips() {
+        Run run = Run.of(selectClass(ClassSkips.class));
+        String tree = run.tree(ClassSkips.class.getName());
+        assertThat(methodLeaves(run)).as(tree).containsExactly("plain(String) > DIRECT");
+        lines(tree, "Via proxy ↷ proxy offline").hasSize(2);
+        lines(tree, "DIRECT ↷ skipped by @SkipOne").hasSize(1);
+        assertThat(tree).doesNotContain("✘");
+        assertThat(run.violations).isEmpty();
+    }
+
+    @Test
     void reportsSkipsOfAnotherEnumAsAnUnsupportedMethod() {
         Run run = Run.of(selectClass(ForeignSkip.class));
         String tree = run.tree(ForeignSkip.class.getName());
@@ -115,12 +126,12 @@ class VariantSkipTest {
     }
 
     @ComparisonTest(Source.class)
+    @SkipBackend(value = {Backend.PROXY, Backend.UNAVAILABLE}, description = "the proxy rejects strings")
     @SuppressWarnings({"JUnitMalformedDeclaration", "NewClassNamingConvention"})
     static class FromSource {
         @ParameterizedTest
         @ValueSource(strings = {"first", "second"})
         @ComparisonArguments(1)
-        @SkipBackend(value = {Backend.PROXY, Backend.UNAVAILABLE}, description = "the proxy rejects strings")
         void comparison(String input, String argument) {
             assertThat(input).isIn("first", "second");
             assertThat(argument).isEqualTo("direct");
@@ -205,6 +216,23 @@ class VariantSkipTest {
     }
 
     @ComparisonTest(Source.class)
+    @Skip(value = "PROXY", description = "proxy offline")
+    @Skip("UNAVAILABLE")
+    @SuppressWarnings({"JUnitMalformedDeclaration", "NewClassNamingConvention"})
+    static class ClassSkips {
+        @Test
+        void plain(String argument) {
+            assertThat(argument).isEqualTo("direct");
+        }
+
+        @Test
+        @SkipOne(Backend.DIRECT)
+        void all(String argument) {
+            throw new AssertionError("every variant is skipped");
+        }
+    }
+
+    @ComparisonTest(Source.class)
     @SuppressWarnings({"JUnitMalformedDeclaration", "NewClassNamingConvention"})
     static class ForeignSkip {
         @Test
@@ -219,7 +247,7 @@ class VariantSkipTest {
      * It must be public: the container's proxy lives in a JDK module and cannot return a package-private type.
      */
     @SkipMarker
-    @Target(ElementType.METHOD)
+    @Target({ElementType.TYPE, ElementType.METHOD})
     @Retention(RetentionPolicy.RUNTIME)
     @Repeatable(SkipBackend.List.class)
     public @interface SkipBackend {
@@ -227,7 +255,7 @@ class VariantSkipTest {
 
         String description() default "";
 
-        @Target(ElementType.METHOD)
+        @Target({ElementType.TYPE, ElementType.METHOD})
         @Retention(RetentionPolicy.RUNTIME)
         @interface List {
             SkipBackend[] value();
