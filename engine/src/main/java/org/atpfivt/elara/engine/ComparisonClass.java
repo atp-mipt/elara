@@ -264,9 +264,11 @@ record ComparisonClass(Class<?> testClass, String displayName, Set<TestTag> tags
             ConfigurationParameters configuration, Class<? extends Variant> variantType, Set<Class<?>> boundTypes) {
         List<Method> methods = ReflectionSupport.findMethods(testClass, ComparisonClass::isTestable,
             HierarchyTraversalMode.TOP_DOWN);
+        Map<String, String> classSkips = SkipAnnotations.read(testClass, variantType, Map.of());
         List<Member> members = new ArrayList<>();
         for (var method : JupiterConventions.orderedMethods(testClass, methods, generator, configuration)) {
-            members.add(member(testClass, method.getMethod(), method.getDisplayName(), variantType, boundTypes));
+            members.add(member(testClass, method.getMethod(), method.getDisplayName(), variantType, boundTypes,
+                classSkips));
         }
         for (Class<?> nested : ReflectionSupport.findNestedClasses(testClass, c -> isAnnotated(c, Nested.class))) {
             String name = nested.getSimpleName();
@@ -283,7 +285,7 @@ record ComparisonClass(Class<?> testClass, String displayName, Set<TestTag> tags
     }
 
     private static Member member(Class<?> testClass, Method method, String displayName,
-            Class<? extends Variant> variantType, Set<Class<?>> boundTypes) {
+            Class<? extends Variant> variantType, Set<Class<?>> boundTypes, Map<String, String> classSkips) {
         Set<TestTag> tags = JupiterConventions.tags(method);
         TestSource source = MethodSource.from(testClass, method);
         boolean parameterized = isAnnotated(method, ParameterizedTest.class);
@@ -298,7 +300,7 @@ record ComparisonClass(Class<?> testClass, String displayName, Set<TestTag> tags
         }
         Map<String, String> skips;
         try {
-            skips = SkipAnnotations.read(method, variantType);
+            skips = SkipAnnotations.read(method, variantType, classSkips);
         } catch (IllegalArgumentException e) {
             return new UnsupportedMember(methodId(method), displayName, legacyMethodName(method),
                 tags, source, e.getMessage());

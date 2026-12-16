@@ -482,29 +482,37 @@ mulFourByFive(Calc) icon:check[role=green]
 
 === Skipping variants
 
-To skip a variant on one method, use the library's link:{api}/Skip.html[`@Skip`] with the constant's name, or declare a type-safe annotation for your enum once and mark it with link:{api}/SkipMarker.html[`@SkipMarker`]. Elara reads the annotation's `value()` and, by convention, an optional `description()`. See {src}/examples/src/test/java/examples/Skip.java[Skip.java] and {src}/examples/src/test/java/examples/SkipTest.java[SkipTest.java].
+To skip a variant for a whole comparison class or a single method, use the library's link:{api}/Skip.html[`@Skip`] with the constant's name, or declare a type-safe annotation for your enum once and mark it with link:{api}/SkipMarker.html[`@SkipMarker`]. Elara reads the annotation's `value()` and, by convention, an optional `description()`. See {src}/examples/src/test/java/examples/Skip.java[Skip.java] and {src}/examples/src/test/java/examples/SkipTest.java[SkipTest.java].
 
 [source,java]
 ----
-@Test
-@Skip("ORACLE")                                            // org.atpfivt.elara.api.Skip, by name
-@Skip(value = "MYSQL", description = "this type is buggy in MySQL")
-void jsonColumn(Database db) { ... }
+@ComparisonTest(DatabaseSource.class)
+@Skip("ORACLE")
+class ColumnTest {
+    @Test
+    void textColumn(Database db) { ... }
+
+    @Test
+    @Skip(value = "MYSQL", description = "this type is buggy in MySQL")
+    void jsonColumn(Database db) { ... }
+}
 ----
+
+Both methods skip Oracle. Only `jsonColumn` also skips MySQL. If a method and its class skip the same variant, Elara reports the method's reason. Listing the same variant twice on a single class or method is an error.
 
 A project's own annotation, typed with its enum:
 
 [source,java]
 ----
 @SkipMarker
-@Target(ElementType.METHOD)
+@Target({ElementType.TYPE, ElementType.METHOD})
 @Retention(RetentionPolicy.RUNTIME)
 @Repeatable(Skip.List.class)
 public @interface Skip {
     Database[] value();
     String description() default "";
 
-    @Target(ElementType.METHOD)
+    @Target({ElementType.TYPE, ElementType.METHOD})
     @Retention(RetentionPolicy.RUNTIME)
     @interface List { Skip[] value(); }
 }
@@ -520,9 +528,9 @@ void jsonColumn(Database db) { ... }
 
 The contract Elara reads reflectively:
 
-* `value()` may return one constant or an array, typed with the source's enum or named as strings. An unknown name or a constant of another enum invalidates the method, and the tree shows the reason.
+* `value()` may return one constant or an array, typed with the source's enum or named as strings. An unknown name or a constant of another enum invalidates the annotated class or method, and the tree shows the reason.
 * `description()` is reported as the skip reason. Without one the reason names the annotation, for example `skipped by @Skip`.
-* The generated leaf is `@Disabled` with that reason, so runners report it as skipped and the source never creates the variant's parameters. A method that is itself `@Disabled` ignores its skips.
+* The generated leaf is `@Disabled` with that reason, so runners report it as skipped and the source never creates the variant's parameters. A class or method that is itself `@Disabled` ignores its skips.
 * Java only repeats an annotation through a container, so the nested `List` is needed for one description per variant, and a repeatable annotation and its enum must be `public`, because the JDK creates the container's proxy outside their package. An array `value()` with a shared description needs no container.
 
 == Lifecycle

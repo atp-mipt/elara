@@ -27,13 +27,13 @@ import org.atpfivt.elara.api.SkipMarker;
 
 /**
  * This project's type-safe skip annotation: {@code @Skip(BUGGY)} or {@code @Skip(value = BUGGY, description = "...")}
- * on a comparison test method. Elara finds it through {@link SkipMarker} and reads {@code value()} and
+ * on a comparison class or method. Elara finds it through {@link SkipMarker} and reads {@code value()} and
  * {@code description()} by convention. The nested container lets the annotation repeat, one description per variant;
  * an array {@code value()} would allow several constants in one annotation instead. The library's own
  * {@link org.atpfivt.elara.api.Skip} does the same by constant name without a project annotation.
  */
 @SkipMarker
-@Target(ElementType.METHOD)
+@Target({ElementType.TYPE, ElementType.METHOD})
 @Retention(RetentionPolicy.RUNTIME)
 @Documented
 @Repeatable(Skip.List.class)
@@ -46,7 +46,7 @@ public @interface Skip {
     String description() default "";
 
     /** Holds repeated {@code @Skip} annotations; the compiler writes it, not the test author. */
-    @Target(ElementType.METHOD)
+    @Target({ElementType.TYPE, ElementType.METHOD})
     @Retention(RetentionPolicy.RUNTIME)
     @Documented
     @interface List {

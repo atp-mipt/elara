@@ -18,6 +18,7 @@ package org.atpfivt.elara.engine;
 import static org.junit.platform.commons.support.AnnotationSupport.isAnnotated;
 
 import java.lang.annotation.Annotation;
+import java.lang.reflect.AnnotatedElement;
 import java.lang.reflect.Method;
 import java.util.Arrays;
 import java.util.LinkedHashMap;
@@ -31,24 +32,26 @@ import org.jspecify.annotations.Nullable;
 import org.junit.jupiter.api.Disabled;
 import org.junit.platform.commons.support.ReflectionSupport;
 
-/** Reads the {@link SkipMarker} annotations on a test method: variant name → skip reason. */
+/** Maps variant names to skip reasons from {@link SkipMarker} annotations on classes and methods. */
 final class SkipAnnotations {
 
     private SkipAnnotations() {
     }
 
     /**
-     * The variants a method skips with their reasons, in declaration order.
+     * Reads skips declared on a class or method. A method can supply a more specific reason for a class skip.
      *
      * @param variantType the enum the comparison source supplies, or null when it selects no variant
+     * @param defaults the class skips when reading a method, or an empty map when reading the class
      * @throws IllegalArgumentException for an annotation violating the {@link SkipMarker} contract
      */
-    static Map<String, String> read(Method method, @Nullable Class<? extends Variant> variantType) {
-        if (isAnnotated(method, Disabled.class)) {
+    static Map<String, String> read(AnnotatedElement element, @Nullable Class<? extends Variant> variantType,
+            Map<String, String> defaults) {
+        if (isAnnotated(element, Disabled.class)) {
             return Map.of();
         }
         Map<String, String> skips = new LinkedHashMap<>();
-        for (Annotation declared : method.getDeclaredAnnotations()) {
+        for (Annotation declared : element.getDeclaredAnnotations()) {
             if (isSkip(declared.annotationType())) {
                 read(declared, variantType, skips);
             } else if (isSkipContainer(declared.annotationType())) {
@@ -57,6 +60,7 @@ final class SkipAnnotations {
                 }
             }
         }
+        defaults.forEach(skips::putIfAbsent);
         return skips;
     }
 

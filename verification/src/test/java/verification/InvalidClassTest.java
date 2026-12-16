@@ -27,6 +27,7 @@ import examples.CalcSource;
 import examples.CalcSource.CalcVariant;
 import org.atpfivt.elara.api.ComparisonSource;
 import org.atpfivt.elara.api.ComparisonTest;
+import org.atpfivt.elara.api.Skip;
 import org.atpfivt.elara.api.Variant;
 import org.jspecify.annotations.NullMarked;
 import org.jspecify.annotations.Nullable;
@@ -50,6 +51,13 @@ class InvalidClassTest {
     void duplicateVariantNames() {
         assertProblem(DuplicateVariants.class,
             "cannot analyze the class: java.lang.IllegalArgumentException: duplicate comparison variant name: GOOD");
+    }
+
+    @Test
+    void unknownVariantInClassSkip() {
+        assertProblem(UnknownSkip.class,
+            "cannot analyze the class: java.lang.IllegalArgumentException: @Skip names NOPE but CalcVariant"
+                + " has no such constant");
     }
 
     @Test
@@ -101,6 +109,17 @@ class InvalidClassTest {
                 .isEqualTo(fixture.getSimpleName() + " ✘ @ComparisonTest " + fixture.getName() + ": " + problem + "\n");
         assertThat(run.leaves()).filteredOn(leaf -> leaf.startsWith("MulTest > ")).hasSize(6);
         assertThat(run.violations).isEmpty();
+    }
+
+    @ComparisonTest(CalcSource.class)
+    @Skip("NOPE")
+    @DisplayName("UnknownSkip")
+    @SuppressWarnings({"JUnitMalformedDeclaration", "NewClassNamingConvention"})
+    static class UnknownSkip {
+        @Test
+        void test(Calc calc) {
+            throw new AssertionError("an invalid class was executed");
+        }
     }
 
     @ComparisonTest(EmptySource.class)
